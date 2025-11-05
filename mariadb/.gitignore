@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+/src/main/java/com/kairos/mariadb/dev/
+/src/main/.openapi-generator/
+/src/main/.openapi-generator-ignore
+/src/main/pom.xml
+/src/main/README.md
