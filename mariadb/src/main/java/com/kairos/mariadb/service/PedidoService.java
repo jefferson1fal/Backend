@@ -3,6 +3,7 @@ package com.kairos.mariadb.service;
 import com.kairos.mariadb.dev.model.Pedido;
 import com.kairos.mariadb.dev.model.PedidoInput;
 import com.kairos.mariadb.dev.model.Producto;
+import com.kairos.componentc.UtilC;
 import com.kairos.mariadb.domain.entity.ClienteEntity;
 import com.kairos.mariadb.domain.entity.PedidoEntity;
 import com.kairos.mariadb.domain.entity.ProductoEmbeddable;
@@ -36,8 +37,13 @@ public class PedidoService {
 
         List<ProductoEmbeddable> items = input.getProductos().stream().map(this::toEmbeddable).collect(Collectors.toList());
         entity.setProductos(items);
-        double total = input.getProductos().stream().map(Producto::getPrecio).filter(p -> p != null).mapToDouble(Double::doubleValue).sum();
-        entity.setTotal(total);
+    // Calcular total usando Component C (precisión BigDecimal)
+    var productosC = input.getProductos().stream().map(prod ->
+        new com.kairos.componentc.model.Producto(prod.getNombre(),
+            prod.getPrecio() == null ? java.math.BigDecimal.ZERO : java.math.BigDecimal.valueOf(prod.getPrecio()), 1)
+    ).toList();
+    var totalBD = UtilC.calcularTotal(productosC);
+    entity.setTotal(totalBD.doubleValue());
 
         entity = pedidoRepository.save(entity);
         return toModel(entity);
