@@ -3,6 +3,8 @@ package com.kairos.postgresql.service;
 import com.kairos.postgresql.dev.model.Factura;
 import com.kairos.postgresql.dev.model.FacturaInput;
 import com.kairos.postgresql.dev.model.PedidoReferencia;
+import com.kairos.componentc.UtilC;
+import java.math.BigDecimal;
 import com.kairos.postgresql.domain.entity.FacturaEntity;
 import com.kairos.postgresql.domain.entity.PedidoReferenciaEmbeddable;
 import com.kairos.postgresql.domain.entity.ProveedorEntity;
@@ -43,12 +45,14 @@ public class FacturaService {
             return emb;
         }).collect(Collectors.toList()));
 
-        double total = input.getPedidos().stream()
-                .map(PedidoReferencia::getTotal)
-                .filter(v -> v != null)
-                .mapToDouble(Double::doubleValue)
-                .sum();
-        entity.setTotalFactura(total);
+    // total calculado con UtilC más arriba
+    var totalBD = UtilC.calcularTotal(
+        input.getPedidos().stream()
+            .map(pr -> new com.kairos.componentc.model.Producto("PED-"+pr.getPedidoId(),
+                pr.getTotal() == null ? BigDecimal.ZERO : BigDecimal.valueOf(pr.getTotal()), 1))
+            .toList()
+    );
+    entity.setTotalFactura(totalBD.doubleValue());
 
         FacturaEntity saved = facturaRepository.save(entity);
         return Optional.of(toModel(saved));

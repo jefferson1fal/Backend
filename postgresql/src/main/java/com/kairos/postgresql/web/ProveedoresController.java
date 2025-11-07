@@ -6,6 +6,7 @@ import com.kairos.postgresql.dev.spec.ProveedoresApi;
 import com.kairos.postgresql.service.ProveedorService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import com.kairos.componentc.UtilC;
 
 import java.net.URI;
 import java.util.List;
@@ -26,7 +27,10 @@ public class ProveedoresController implements ProveedoresApi {
         }
         Proveedor created = proveedorService.create(proveedorInput);
         URI location = URI.create("/proveedores/" + created.getId());
-        return ResponseEntity.created(location).body(created);
+        // Añadir código único en header usando Component C
+        return ResponseEntity.created(location)
+                .header("X-Codigo-Unico", UtilC.generarCodigoUnico("PROV"))
+                .body(created);
     }
 
     @Override
