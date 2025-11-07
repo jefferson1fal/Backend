@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
+import com.kairos.componentc.UtilC;
 
 import java.net.URI;
 import java.util.List;
@@ -30,6 +31,8 @@ public class ClientesController implements ClientesApi {
         Cliente created = clienteService.create(clienteInput);
         HttpHeaders headers = new HttpHeaders();
         headers.setLocation(URI.create(PATH_CREATE_CLIENTE + "/" + created.getId()));
+        // Generar un código único con Component C y devolverlo como header informativo
+        headers.add("X-Codigo-Unico", UtilC.generarCodigoUnico("CLI"));
         return new ResponseEntity<>(created, headers, HttpStatus.CREATED);
     }
 
