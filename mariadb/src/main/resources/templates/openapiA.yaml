@@ -1,0 +1,345 @@
+openapi: 3.0.1
+info:
+  title: API Componente A - Clientes y Pedidos
+  version: 1.0.0
+  description: |
+    API para gestión de clientes y pedidos sobre MariaDB.
+
+    Incluye endpoints para crear y consultar clientes, y para registrar y listar pedidos.
+  contact:
+    name: Equipo Componente A
+    email: soporte+a@example.com
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+servers:
+  - url: http://localhost:8080
+    description: Entorno local de desarrollo
+tags:
+  - name: Clientes
+    description: Operaciones relacionadas con clientes
+  - name: Pedidos
+    description: Operaciones relacionadas con pedidos
+paths:
+  /clientes:
+    post:
+      summary: Crear un cliente
+      description: Crea un nuevo cliente y devuelve el recurso creado.
+      operationId: createCliente
+      tags: [Clientes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteInput'
+            examples:
+              ejemplo:
+                value:
+                  nombre: "Ana Pérez"
+                  correo: "ana.perez@example.com"
+      responses:
+        '201':
+          description: Cliente creado correctamente
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+              examples:
+                ejemplo:
+                  value:
+                    id: 1
+                    nombre: "Ana Pérez"
+                    correo: "ana.perez@example.com"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      summary: Listar todos los clientes
+      description: Devuelve la lista completa de clientes.
+      operationId: listClientes
+      tags: [Clientes]
+      responses:
+        '200':
+          description: Lista de clientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Cliente'
+              examples:
+                ejemplo:
+                  value:
+                    - id: 1
+                      nombre: "Ana Pérez"
+                      correo: "ana.perez@example.com"
+                    - id: 2
+                      nombre: "Luis Gómez"
+                      correo: "luis.gomez@example.com"
+  /clientes/{id}:
+    get:
+      summary: Obtener un cliente por ID
+      description: Devuelve un cliente existente por su identificador.
+      operationId: getClienteById
+      tags: [Clientes]
+      parameters:
+        - $ref: '#/components/parameters/ClienteIdParam'
+      responses:
+        '200':
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cliente'
+              examples:
+                ejemplo:
+                  value:
+                    id: 1
+                    nombre: "Ana Pérez"
+                    correo: "ana.perez@example.com"
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /pedidos:
+    post:
+      summary: Crear un pedido
+      description: Registra un nuevo pedido para un cliente.
+      operationId: createPedido
+      tags: [Pedidos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoInput'
+            examples:
+              ejemplo:
+                value:
+                  clienteId: 1
+                  productos:
+                    - nombre: "Teclado"
+                      precio: 25.5
+                    - nombre: "Mouse"
+                      precio: 12.9
+      responses:
+        '201':
+          description: Pedido creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+              examples:
+                ejemplo:
+                  value:
+                    id: 10
+                    clienteId: 1
+                    productos:
+                      - nombre: "Teclado"
+                        precio: 25.5
+                      - nombre: "Mouse"
+                        precio: 12.9
+                    total: 38.4
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      summary: Listar todos los pedidos
+      description: Devuelve la lista completa de pedidos.
+      operationId: listPedidos
+      tags: [Pedidos]
+      responses:
+        '200':
+          description: Lista de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pedido'
+              examples:
+                ejemplo:
+                  value:
+                    - id: 10
+                      clienteId: 1
+                      productos:
+                        - nombre: "Teclado"
+                          precio: 25.5
+                      total: 25.5
+  /pedidos/{id}:
+    get:
+      summary: Obtener un pedido por ID
+      description: Devuelve un pedido existente por su identificador.
+      operationId: getPedidoById
+      tags: [Pedidos]
+      parameters:
+        - $ref: '#/components/parameters/PedidoIdParam'
+      responses:
+        '200':
+          description: Pedido encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+              examples:
+                ejemplo:
+                  value:
+                    id: 10
+                    clienteId: 1
+                    productos:
+                      - nombre: "Teclado"
+                        precio: 25.5
+                    total: 25.5
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  schemas:
+    Cliente:
+      type: object
+      description: Representa a un cliente registrado.
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Identificador único del cliente.
+          example: 1
+        nombre:
+          type: string
+          description: Nombre completo del cliente.
+          example: "Ana Pérez"
+        correo:
+          type: string
+          format: email
+          description: Correo electrónico del cliente.
+          example: "ana.perez@example.com"
+    ClienteInput:
+      type: object
+      description: Datos necesarios para crear un cliente.
+      required:
+        - nombre
+        - correo
+      properties:
+        nombre:
+          type: string
+          example: "Ana Pérez"
+        correo:
+          type: string
+          format: email
+          example: "ana.perez@example.com"
+    Producto:
+      type: object
+      description: Ítem que forma parte de un pedido.
+      properties:
+        nombre:
+          type: string
+          description: Nombre del producto.
+          example: "Teclado"
+        precio:
+          type: number
+          format: double
+          description: Precio unitario del producto.
+          example: 25.5
+    Pedido:
+      type: object
+      description: Representa un pedido realizado por un cliente.
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Identificador único del pedido.
+          example: 10
+        clienteId:
+          type: integer
+          format: int64
+          description: Identificador del cliente que realiza el pedido.
+          example: 1
+        productos:
+          type: array
+          description: Lista de productos incluidos en el pedido.
+          items:
+            $ref: '#/components/schemas/Producto'
+        total:
+          type: number
+          format: double
+          description: Total calculado del pedido.
+          example: 38.4
+    PedidoInput:
+      type: object
+      description: Datos necesarios para registrar un pedido.
+      required:
+        - clienteId
+        - productos
+      properties:
+        clienteId:
+          type: integer
+          format: int64
+          example: 1
+        productos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Producto'
+          example:
+            - nombre: "Teclado"
+              precio: 25.5
+            - nombre: "Mouse"
+              precio: 12.9
+    Error:
+      type: object
+      description: Estructura de error estándar.
+      properties:
+        code:
+          type: string
+          description: Código de error de la aplicación.
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Descripción del error.
+          example: "El campo correo es obligatorio"
+        details:
+          type: object
+          additionalProperties: true
+          description: Información adicional del error.
+  parameters:
+    ClienteIdParam:
+      name: id
+      in: path
+      required: true
+      description: Identificador del cliente.
+      schema:
+        type: integer
+        format: int64
+    PedidoIdParam:
+      name: id
+      in: path
+      required: true
+      description: Identificador del pedido.
+      schema:
+        type: integer
+        format: int64
+  responses:
+    BadRequest:
+      description: Datos inválidos en la petición.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ejemplo:
+              value:
+                code: VALIDATION_ERROR
+                message: "El campo correo es obligatorio"
+    NotFound:
+      description: Recurso no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ejemplo:
+              value:
+                code: NOT_FOUND
+                message: "Cliente no encontrado"

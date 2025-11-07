@@ -1,0 +1,47 @@
+package com.kairos.mariadb.web;
+
+import com.kairos.mariadb.dev.model.Cliente;
+import com.kairos.mariadb.dev.model.ClienteInput;
+import com.kairos.mariadb.dev.spec.ClientesApi;
+import com.kairos.mariadb.service.ClienteService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.util.List;
+import java.util.Optional;
+
+@RestController
+public class ClientesController implements ClientesApi {
+
+    private final ClienteService clienteService;
+
+    public ClientesController(ClienteService clienteService) {
+        this.clienteService = clienteService;
+    }
+
+    @Override
+    public ResponseEntity<Cliente> createCliente(ClienteInput clienteInput) {
+        if (clienteInput == null || clienteInput.getNombre() == null || clienteInput.getCorreo() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        Cliente created = clienteService.create(clienteInput);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setLocation(URI.create(PATH_CREATE_CLIENTE + "/" + created.getId()));
+        return new ResponseEntity<>(created, headers, HttpStatus.CREATED);
+    }
+
+    @Override
+    public ResponseEntity<Cliente> getClienteById(Long id) {
+        Optional<Cliente> c = clienteService.getById(id);
+        return c.map(ResponseEntity::ok)
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
+    @Override
+    public ResponseEntity<List<Cliente>> listClientes() {
+        return ResponseEntity.ok(clienteService.listAll());
+    }
+}
