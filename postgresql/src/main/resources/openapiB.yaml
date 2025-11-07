@@ -2,30 +2,68 @@ openapi: 3.0.1
 info:
   title: API Componente B - Proveedores y Facturas
   version: 1.0.0
-  description: API mínima para gestión de proveedores y facturas (PostgreSQL)
+  description: |
+    API para gestión de proveedores y facturas sobre PostgreSQL.
+
+    Incluye endpoints para crear y consultar proveedores, y para registrar y listar facturas.
+  contact:
+    name: Equipo Componente B
+    email: soporte+b@example.com
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
 servers:
   - url: http://localhost:8081
+    description: Entorno local de desarrollo
+tags:
+  - name: Proveedores
+    description: Operaciones relacionadas con proveedores
+  - name: Facturas
+    description: Operaciones relacionadas con facturas
 paths:
   /proveedores:
     post:
       summary: Registrar un proveedor
+      description: Crea un nuevo proveedor y devuelve el recurso creado.
+      operationId: createProveedor
+      tags: [Proveedores]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/ProveedorInput'
+            examples:
+              ejemplo:
+                value:
+                  nombre: "Tecnologías XYZ"
+                  correo: "ventas@xyz.com"
       responses:
         '201':
           description: Proveedor creado correctamente
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+                format: uri
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Proveedor'
+              examples:
+                ejemplo:
+                  value:
+                    id: 5
+                    nombre: "Tecnologías XYZ"
+                    correo: "ventas@xyz.com"
         '400':
-          description: Datos inválidos
+          $ref: '#/components/responses/BadRequest'
     get:
       summary: Listar todos los proveedores
+      description: Devuelve la lista completa de proveedores.
+      operationId: listProveedores
+      tags: [Proveedores]
       responses:
         '200':
           description: Lista de proveedores
@@ -35,15 +73,34 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Proveedor'
+              examples:
+                ejemplo:
+                  value:
+                    - id: 5
+                      nombre: "Tecnologías XYZ"
+                      correo: "ventas@xyz.com"
+                    - id: 6
+                      nombre: "Acme Corp"
+                      correo: "contacto@acme.com"
   /facturas:
     post:
       summary: Registrar una factura
+      description: Registra una nueva factura asociada a un proveedor.
+      operationId: createFactura
+      tags: [Facturas]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/FacturaInput'
+            examples:
+              ejemplo:
+                value:
+                  proveedorId: 5
+                  pedidos:
+                    - pedidoId: 10
+                      total: 38.4
       responses:
         '201':
           description: Factura registrada
@@ -51,10 +108,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Factura'
+              examples:
+                ejemplo:
+                  value:
+                    id: 100
+                    proveedorId: 5
+                    pedidos:
+                      - pedidoId: 10
+                        total: 38.4
+                    totalFactura: 38.4
         '400':
-          description: Datos inválidos
+          $ref: '#/components/responses/BadRequest'
     get:
       summary: Listar todas las facturas
+      description: Devuelve la lista completa de facturas.
+      operationId: listFacturas
+      tags: [Facturas]
       responses:
         '200':
           description: Lista de facturas
@@ -64,15 +133,23 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Factura'
+              examples:
+                ejemplo:
+                  value:
+                    - id: 100
+                      proveedorId: 5
+                      pedidos:
+                        - pedidoId: 10
+                          total: 38.4
+                      totalFactura: 38.4
   /facturas/{id}:
     get:
       summary: Obtener factura por ID
+      description: Devuelve una factura existente por su identificador.
+      operationId: getFacturaById
+      tags: [Facturas]
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/FacturaIdParam'
       responses:
         '200':
           description: Factura encontrada
@@ -80,59 +157,153 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Factura'
+              examples:
+                ejemplo:
+                  value:
+                    id: 100
+                    proveedorId: 5
+                    pedidos:
+                      - pedidoId: 10
+                        total: 38.4
+                    totalFactura: 38.4
         '404':
-          description: Factura no encontrada
+          $ref: '#/components/responses/NotFound'
 
 components:
   schemas:
     Proveedor:
       type: object
+      description: Representa a un proveedor registrado.
       properties:
         id:
           type: integer
+          format: int64
+          description: Identificador único del proveedor.
+          example: 5
         nombre:
           type: string
+          description: Razón social o nombre del proveedor.
+          example: "Tecnologías XYZ"
         correo:
           type: string
+          format: email
+          description: Correo electrónico de contacto del proveedor.
+          example: "ventas@xyz.com"
     ProveedorInput:
       type: object
+      description: Datos necesarios para crear un proveedor.
       required:
         - nombre
         - correo
       properties:
         nombre:
           type: string
+          example: "Tecnologías XYZ"
         correo:
           type: string
+          format: email
+          example: "ventas@xyz.com"
     PedidoReferencia:
       type: object
+      description: Referencia a un pedido del Componente A.
       properties:
         pedidoId:
           type: integer
+          format: int64
+          description: Identificador del pedido referenciado.
+          example: 10
         total:
           type: number
+          format: double
+          description: Total del pedido referenciado.
+          example: 38.4
     Factura:
       type: object
+      description: Representa una factura emitida por un proveedor.
       properties:
         id:
           type: integer
+          format: int64
+          description: Identificador único de la factura.
+          example: 100
         proveedorId:
           type: integer
+          format: int64
+          description: Identificador del proveedor emisor.
+          example: 5
         pedidos:
           type: array
+          description: Pedidos asociados a la factura.
           items:
             $ref: '#/components/schemas/PedidoReferencia'
         totalFactura:
           type: number
+          format: double
+          description: Total calculado de la factura.
+          example: 38.4
     FacturaInput:
       type: object
+      description: Datos necesarios para registrar una factura.
       required:
         - proveedorId
         - pedidos
       properties:
         proveedorId:
           type: integer
+          format: int64
+          example: 5
         pedidos:
           type: array
           items:
             $ref: '#/components/schemas/PedidoReferencia'
+          example:
+            - pedidoId: 10
+              total: 38.4
+    Error:
+      type: object
+      description: Estructura de error estándar.
+      properties:
+        code:
+          type: string
+          description: Código de error de la aplicación.
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Descripción del error.
+          example: "El campo correo es obligatorio"
+        details:
+          type: object
+          additionalProperties: true
+          description: Información adicional del error.
+  parameters:
+    FacturaIdParam:
+      name: id
+      in: path
+      required: true
+      description: Identificador de la factura.
+      schema:
+        type: integer
+        format: int64
+  responses:
+    BadRequest:
+      description: Datos inválidos en la petición.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ejemplo:
+              value:
+                code: VALIDATION_ERROR
+                message: "El campo correo es obligatorio"
+    NotFound:
+      description: Recurso no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            ejemplo:
+              value:
+                code: NOT_FOUND
+                message: "Factura no encontrada"
