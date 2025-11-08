@@ -5,11 +5,14 @@ import com.kairos.postgresql.dev.model.ProveedorInput;
 import com.kairos.postgresql.dev.spec.ProveedoresApi;
 import com.kairos.postgresql.service.ProveedorService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import com.kairos.componentc.UtilC;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 public class ProveedoresController implements ProveedoresApi {
@@ -36,5 +39,13 @@ public class ProveedoresController implements ProveedoresApi {
     @Override
     public ResponseEntity<List<Proveedor>> listProveedores() {
         return ResponseEntity.ok(proveedorService.listAll());
+    }
+
+    // GET /proveedores/{id}
+    @GetMapping("/proveedores/{id}")
+    public ResponseEntity<Proveedor> getProveedorById(@PathVariable Long id) {
+        Optional<Proveedor> prov = proveedorService.getById(id);
+        return prov.map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

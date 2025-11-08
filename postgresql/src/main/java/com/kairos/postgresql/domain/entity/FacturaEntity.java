@@ -23,6 +23,10 @@ public class FacturaEntity {
     @Column(name = "total_factura")
     private Double totalFactura;
 
+    // Indica si la factura está pendiente de pago (por pagar) o ya fue pagada
+    // Se deja nullable=true para evitar fallo al agregar la columna en esquemas existentes
+    @Column(name = "por_pagar")
+
     public Long getId() {
         return id;
     }
@@ -54,4 +58,5 @@ public class FacturaEntity {
     public void setTotalFactura(Double totalFactura) {
         this.totalFactura = totalFactura;
     }
+
 }

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,6 +34,11 @@ public class ProveedorService {
         return proveedorRepository.findAll().stream()
                 .map(this::toModel)
                 .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Proveedor> getById(Long id) {
+        return proveedorRepository.findById(id).map(this::toModel);
     }
 
     private Proveedor toModel(ProveedorEntity entity) {

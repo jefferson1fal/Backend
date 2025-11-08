@@ -2,17 +2,17 @@ package com.kairos.postgresql.web;
 
 import com.kairos.postgresql.dev.model.Factura;
 import com.kairos.postgresql.dev.model.FacturaInput;
-import com.kairos.postgresql.dev.spec.FacturasApi;
 import com.kairos.postgresql.service.FacturaService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 
 @RestController
-public class FacturasController implements FacturasApi {
+@RequestMapping("/facturas")
+public class FacturasController {
 
     private final FacturaService facturaService;
 
@@ -20,8 +20,9 @@ public class FacturasController implements FacturasApi {
         this.facturaService = facturaService;
     }
 
-    @Override
-    public ResponseEntity<Factura> createFactura(FacturaInput facturaInput) {
+    // POST /facturas - crear factura
+    @PostMapping
+    public ResponseEntity<Factura> createFactura(@RequestBody FacturaInput facturaInput) {
         if (facturaInput == null || facturaInput.getProveedorId() == null || facturaInput.getPedidos() == null) {
             return ResponseEntity.badRequest().build();
         }
@@ -31,15 +32,18 @@ public class FacturasController implements FacturasApi {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @Override
+    // GET /facturas - listar facturas
+    @GetMapping
     public ResponseEntity<List<Factura>> listFacturas() {
         return ResponseEntity.ok(facturaService.listAll());
     }
 
-    @Override
-    public ResponseEntity<Factura> getFacturaById(Long id) {
+    // GET /facturas/{id} - obtener factura por id
+    @GetMapping("/{id}")
+    public ResponseEntity<Factura> getFacturaById(@PathVariable Long id) {
         return facturaService.getById(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
+
 }
