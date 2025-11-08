@@ -37,13 +37,18 @@ public class PedidoService {
 
         List<ProductoEmbeddable> items = input.getProductos().stream().map(this::toEmbeddable).collect(Collectors.toList());
         entity.setProductos(items);
-    // Calcular total usando Component C (precisión BigDecimal)
-    var productosC = input.getProductos().stream().map(prod ->
-        new com.kairos.componentc.model.Producto(prod.getNombre(),
-            prod.getPrecio() == null ? java.math.BigDecimal.ZERO : java.math.BigDecimal.valueOf(prod.getPrecio()), 1)
-    ).toList();
+        // Calcular total usando Component C con cantidad explícita
+        var productosC = input.getProductos().stream().map(prod ->
+            new com.kairos.componentc.model.Producto(
+                prod.getNombre(),
+                prod.getPrecio() == null ? java.math.BigDecimal.ZERO : java.math.BigDecimal.valueOf(prod.getPrecio()),
+                prod.getCantidad() == null ? 1 : prod.getCantidad()
+            )
+        ).toList();
     var totalBD = UtilC.calcularTotal(productosC);
-    entity.setTotal(totalBD.doubleValue());
+    // redondeo a 2 decimales
+    java.math.BigDecimal totalRounded = totalBD.setScale(2, java.math.RoundingMode.HALF_UP);
+    entity.setTotal(totalRounded.doubleValue());
 
         entity = pedidoRepository.save(entity);
         return toModel(entity);
@@ -63,21 +68,32 @@ public class PedidoService {
         ProductoEmbeddable e = new ProductoEmbeddable();
         e.setNombre(p.getNombre());
         e.setPrecio(p.getPrecio());
+        e.setCantidad(p.getCantidad() == null ? 1 : p.getCantidad());
         return e;
     }
 
     private Pedido toModel(PedidoEntity entity) {
-        Pedido p = new Pedido();
-        p.setId(entity.getId());
-        p.setClienteId(entity.getCliente().getId());
-        p.setTotal(entity.getTotal());
+    Pedido p = new Pedido();
+    p.setId(entity.getId());
+    p.setClienteId(entity.getCliente().getId());
         List<Producto> productos = entity.getProductos().stream().map(pe -> {
             Producto producto = new Producto();
             producto.setNombre(pe.getNombre());
             producto.setPrecio(pe.getPrecio());
+            producto.setCantidad(pe.getCantidad());
             return producto;
         }).collect(Collectors.toList());
         p.setProductos(productos);
+        // Recalcular total desde productos para consistencia y redondear
+        var productosC = productos.stream().map(prod ->
+            new com.kairos.componentc.model.Producto(
+                prod.getNombre(),
+                prod.getPrecio() == null ? java.math.BigDecimal.ZERO : java.math.BigDecimal.valueOf(prod.getPrecio()),
+                prod.getCantidad() == null ? 1 : prod.getCantidad()
+            )
+        ).toList();
+        java.math.BigDecimal totalBD = UtilC.calcularTotal(productosC).setScale(2, java.math.RoundingMode.HALF_UP);
+        p.setTotal(totalBD.doubleValue());
         return p;
     }
 }
