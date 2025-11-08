@@ -61,9 +61,20 @@ public final class UtilC {
             Instant t0 = Instant.now();
             HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             Duration d = Duration.between(t0, Instant.now());
-            return "HTTP " + res.statusCode() + " in " + d.toMillis() + "ms\n" + res.body();
+            // Devolver sólo el cuerpo si es 200 y Content-Type JSON para evitar contaminar la respuesta consumida por el frontend
+            String contentType = res.headers().firstValue("Content-Type").orElse("");
+            if (res.statusCode() >= 200 && res.statusCode() < 300 && contentType.contains("application/json")) {
+                return res.body();
+            }
+            // Para otros casos devolver objeto mínimo JSON describiendo el estado
+            return "{\"status\":" + res.statusCode() + ",\"elapsedMs\":" + d.toMillis() + ",\"body\":\"" + escapeJson(res.body()) + "\"}";
         } catch (Exception ex) {
-            return "ERROR: " + ex.getClass().getSimpleName() + ": " + ex.getMessage();
+            return "{\"error\":\"" + escapeJson(ex.getClass().getSimpleName() + ": " + ex.getMessage()) + "\"}";
         }
+    }
+
+    private static String escapeJson(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
     }
 }
